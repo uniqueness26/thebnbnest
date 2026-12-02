@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>The B&B Nest — Stay Inquiry</title></head>
+<body><h1>The B&B Nest</h1><p>Short-term stays in Columbia SC, Irving TX, and Fort Worth TX.</p>
+<section id="properties">
+<article data-property="Killian Green — Columbia, SC"><h2>Killian Green — Columbia, SC</h2></article>
+<article data-property="Maverick — Irving, TX"><h2>Maverick — Irving, TX</h2></article>
+<article data-property="Merida Triplex — Fort Worth, TX"><h2>Merida Triplex — Fort Worth, TX</h2></article>
+</section>
+<form id="inquiry"><label>Property <select id="property" required><option value="">Select</option><option>Killian Green — Columbia, SC</option><option>Maverick — Irving, TX</option><option>Merida Triplex — Fort Worth, TX</option></select></label>
+<label>Check-in <input type="date" id="checkin" required></label><label>Check-out <input type="date" id="checkout" required></label>
+<label>Guests <input type="number" id="guests" min="1" max="14" required></label>
+<label>Name <input id="name" required></label><label>Email <input type="email" id="email" required></label>
+<button type="submit">Submit inquiry</button></form><p id="result" role="status"></p>
+<script>
+document.getElementById('inquiry').addEventListener('submit',e=>{e.preventDefault();const ci=new Date(checkin.value),co=new Date(checkout.value);if(!(co>ci)){result.textContent='Error: check-out must be after check-in.';return;}const nights=Math.round((co-ci)/864e5);const ref='BNB-'+Date.now().toString(36).toUpperCase();result.textContent=`Inquiry received: ${property.value}, ${nights} night(s), ${guests.value} guest(s), ref ${ref}. We will reply to ${email.value}.`;});
+</script></body></html>
