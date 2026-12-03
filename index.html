@@ -153,14 +153,38 @@
   <p>The B&amp;B Nest — B&amp;B Nest 157 is the first package. More packages to follow.</p>
 </footer>
 <script>
+  var HOOK_URL = 'https://hook.us2.make.com/42f9qyjqhg91toazy03aj2to2d8yoy30';
   document.getElementById('buyerForm').addEventListener('submit', function(e){
     e.preventDefault();
-    var name = this.name.value.trim();
-    var email = this.email.value.trim();
-    if(!name || !email){ document.getElementById('result').textContent = 'Please add your name and email so we can reach you.'; return; }
+    var form = this;
+    var result = document.getElementById('result');
+    var fd = new FormData(form);
+    var name = (fd.get('name') || '').toString().trim();
+    var email = (fd.get('email') || '').toString().trim();
+    if(!name || !email){ result.textContent = 'Please add your name and email so we can reach you.'; return; }
     var ref = 'BN-' + Math.random().toString(36).slice(2,8).toUpperCase();
-    document.getElementById('result').textContent = 'Thank you, ' + name + ' — your buyer inquiry was received. Reference ' + ref + '. We will be in touch at ' + email + '.';
-    this.reset();
+    result.textContent = 'Sending your inquiry…';
+    var body = new URLSearchParams({
+      ref: ref,
+      name: name,
+      email: email,
+      phone: (fd.get('phone') || '').toString().trim(),
+      proceed: (fd.get('interest') || '').toString().trim(),
+      message: (fd.get('message') || '').toString().trim()
+    });
+    fetch(HOOK_URL, { method: 'POST', body: body })
+      .then(function(resp){
+        if(resp.status !== 200){ throw new Error('hook status ' + resp.status); }
+        return resp.json();
+      })
+      .then(function(data){
+        var shownRef = (data && data.reference) ? data.reference : ref;
+        result.textContent = 'Thank you, ' + name + ' — your buyer inquiry was received and delivered to the seller. Reference ' + shownRef + '. We will be in touch at ' + email + '.';
+        form.reset();
+      })
+      .catch(function(){
+        result.textContent = 'Sorry — your inquiry could not be delivered just now. Please try again in a moment.';
+      });
   });
 </script>
 </body>
