@@ -151,7 +151,14 @@
 </main>
 <footer>
   <p>The B&amp;B Nest — B&amp;B Nest 157 is the first package. More packages to follow.</p>
+  <p id="counts">We count visits anonymously (nothing you type is counted) to improve this site.</p>
 </footer>
+<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};
+// Funnel steps are counted as anonymous page views (free Vercel Web Analytics), once per visit each. Nothing typed is sent.
+window.bnStep=function(n){try{var k="bn_step_"+n;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}window.va("pageview",{route:"/step/"+n,path:"/step/"+n})};
+window.addEventListener("scroll",function(){var h=document.documentElement;if((h.scrollTop+innerHeight)/h.scrollHeight>0.5)bnStep("1-read-half")},{passive:true});
+document.addEventListener("focusin",function(e){if(e.target.closest&&e.target.closest("#buyerForm"))bnStep("2-started-inquiry")});</script>
+<script defer src="/_vercel/insights/script.js"></script>
 <script>
   var HOOK_URL = 'https://hook.us2.make.com/42f9qyjqhg91toazy03aj2to2d8yoy30';
   document.getElementById('buyerForm').addEventListener('submit', function(e){
@@ -178,6 +185,7 @@
         return resp.json();
       })
       .then(function(data){
+        try{bnStep('3-sent-inquiry')}catch(e){}
         var shownRef = (data && data.reference) ? data.reference : ref;
         result.textContent = 'Thank you, ' + name + ' — your buyer inquiry was received and delivered to the seller. Reference ' + shownRef + '. We will be in touch at ' + email + '.';
         form.reset();
