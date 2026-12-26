@@ -40,6 +40,8 @@
   .inquiry{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1.75rem;box-shadow:0 2px 10px rgba(34,48,60,.05)}
   .inquiry h2{margin:0 0 .35rem;font-size:1.6rem;font-weight:normal}
   .inquiry p.intro{color:var(--muted);margin:0 0 1.25rem}
+  .inquiry p.mailfallback{color:var(--muted);font-size:.95rem;margin:.75rem 0 0}
+  .inquiry p.mailfallback a,#result a{color:inherit;font-weight:bold}
   form{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
   label{display:flex;flex-direction:column;gap:.35rem;font-size:.95rem;color:var(--ink)}
   label.full{grid-column:1 / -1}
@@ -145,6 +147,7 @@
       </label>
       <button type="submit">Send buyer inquiry</button>
       <p id="result" aria-live="polite"></p>
+      <p class="mailfallback">Prefer email? Write to the seller at <a id="sellerMail" href="mailto:marc@nestledparadise.com?subject=B%26B%20Nest%20157%20buyer%20inquiry">marc@nestledparadise.com</a>.</p>
     </form>
   </div>
 
@@ -161,6 +164,7 @@ document.addEventListener("focusin",function(e){if(e.target.closest&&e.target.cl
 <script defer src="/_vercel/insights/script.js"></script>
 <script>
   var HOOK_URL = 'https://hook.us2.make.com/42f9qyjqhg91toazy03aj2to2d8yoy30';
+  var SELLER_EMAIL = 'marc@nestledparadise.com';
   document.getElementById('buyerForm').addEventListener('submit', function(e){
     e.preventDefault();
     var form = this;
@@ -179,19 +183,36 @@ document.addEventListener("focusin",function(e){if(e.target.closest&&e.target.cl
       proceed: (fd.get('interest') || '').toString().trim(),
       message: (fd.get('message') || '').toString().trim()
     });
+    // Email fallback: if the automatic delivery is down or only queued, the buyer
+    // can send the same details straight to the seller from their own email app.
+    var mailHref = 'mailto:' + SELLER_EMAIL +
+      '?subject=' + encodeURIComponent('B&B Nest 157 buyer inquiry: ' + name + ' (' + ref + ')') +
+      '&body=' + encodeURIComponent('Reference: ' + ref + '\nName: ' + name + '\nEmail: ' + email +
+        '\nPhone: ' + body.get('phone') + '\nHow to proceed: ' + body.get('proceed') +
+        '\n\nMessage:\n' + body.get('message'));
+    function showWithMail(text, linkText){
+      result.textContent = text + ' ';
+      var a = document.createElement('a'); a.href = mailHref; a.textContent = linkText;
+      result.appendChild(a);
+    }
     fetch(HOOK_URL, { method: 'POST', body: body })
       .then(function(resp){
         if(resp.status !== 200){ throw new Error('hook status ' + resp.status); }
-        return resp.json();
+        return resp.text();
       })
-      .then(function(data){
+      .then(function(text){
+        var data = null; try{ data = JSON.parse(text); }catch(e){}
         try{bnStep('3-sent-inquiry')}catch(e){}
-        var shownRef = (data && data.reference) ? data.reference : ref;
-        result.textContent = 'Thank you, ' + name + ' — your buyer inquiry was received and delivered to the seller. Reference ' + shownRef + '. We will be in touch at ' + email + '.';
-        form.reset();
+        if(data && data.ok){
+          var shownRef = data.reference ? data.reference : ref;
+          result.textContent = 'Thank you, ' + name + ' — your buyer inquiry was received and delivered to the seller. Reference ' + shownRef + '. We will be in touch at ' + email + '.';
+          form.reset();
+        } else {
+          showWithMail('Thank you, ' + name + ' — your inquiry is saved (reference ' + ref + '). For the fastest reply, also', 'email it to the seller at ' + SELLER_EMAIL + '.');
+        }
       })
       .catch(function(){
-        result.textContent = 'Sorry — your inquiry could not be delivered just now. Please try again in a moment.';
+        showWithMail('Sorry — your inquiry could not be sent automatically just now.', 'Tap here to email it to the seller at ' + SELLER_EMAIL + ' instead.');
       });
   });
 </script>
