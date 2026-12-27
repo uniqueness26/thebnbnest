@@ -1,0 +1,9 @@
+{
+  "rewrites": [
+    { "source": "/guide/:g", "destination": "/api/guide?g=:g" },
+    { "source": "/guide-log", "destination": "/guide-log.html" }
+  ],
+  "headers": [
+    { "source": "/guide-log(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }, { "key": "Cache-Control", "value": "no-store" }] }
+  ]
+}

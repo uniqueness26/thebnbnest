@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Guest guide visits | The B&amp;B Nest</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f6f4ef;color:#1f2a24}
+  header{background:#1f3a2e;color:#fff;padding:16px 20px}
+  h1{font-size:20px;margin:0}
+  main{max-width:900px;margin:0 auto;padding:16px}
+  .key{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+  input,select,button{font-size:16px;padding:10px 12px;border-radius:8px;border:1px solid #b9b3a6}
+  button{background:#1f3a2e;color:#fff;border:0;cursor:pointer}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+  .card{background:#fff;border-radius:10px;padding:12px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .card b{display:block;font-size:28px}
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden}
+  th,td{text-align:left;padding:10px;border-bottom:1px solid #eee;font-size:15px}
+  th{background:#e9e4d8}
+  .tag{font-size:12px;padding:2px 8px;border-radius:99px;background:#e3efe7}
+  .tag.preview{background:#eee}.tag.check{background:#fdf0d5}
+  #msg{color:#8a3b12}
+  footer{font-size:13px;color:#666;margin-top:16px}
+</style>
+</head>
+<body>
+<header><h1>Guest guide visits</h1></header>
+<main>
+  <div class="key" id="keyRow">
+    <input id="k" type="password" placeholder="Team key" autocomplete="off" aria-label="Team key">
+    <button id="go">Open the log</button>
+  </div>
+  <div class="key">
+    <select id="guide" aria-label="Guide">
+      <option value="">All guides</option>
+      <option value="maverick">Maverick</option>
+      <option value="merida-a">Merida A</option>
+      <option value="merida-b">Merida B</option>
+      <option value="merida-c">Merida C</option>
+    </select>
+    <button id="refresh">Refresh</button>
+  </div>
+  <p id="msg"></p>
+  <div class="cards" id="cards"></div>
+  <table><thead><tr><th>When</th><th>Guide</th><th>Rough location</th><th>Who</th></tr></thead><tbody id="rows"></tbody></table>
+  <footer>Location is city level from the visitor's internet connection, so it can be off by a town or two. Guest = a person opened the link. Preview = a messaging app checked the link before anyone tapped it. Check = a team test. Questions or problems: hello@nestledparadise.com</footer>
+</main>
+<script>
+(function(){
+  var K="bnb_guide_log_key";
+  var h=location.hash.match(/k=([^&]+)/);
+  if(h){localStorage.setItem(K,decodeURIComponent(h[1]));history.replaceState(null,"",location.pathname);}
+  var kEl=document.getElementById("k"),msg=document.getElementById("msg");
+  if(localStorage.getItem(K)) document.getElementById("keyRow").style.display="none";
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function load(){
+    var key=localStorage.getItem(K)||kEl.value.trim();
+    if(!key){msg.textContent="Enter the team key.";return;}
+    msg.textContent="Loading...";
+    var g=document.getElementById("guide").value;
+    fetch("/api/guide-log"+(g?"?guide="+encodeURIComponent(g):""),{headers:{"x-log-key":key},cache:"no-store"})
+      .then(function(r){if(r.status===401){localStorage.removeItem(K);document.getElementById("keyRow").style.display="";throw new Error("That key did not work.");}return r.json();})
+      .then(function(d){
+        localStorage.setItem(K,key);document.getElementById("keyRow").style.display="none";
+        msg.textContent=d.count?"":"No visits yet.";
+        var c={guest:0,preview:0,check:0};d.visits.forEach(function(v){c[v.kind]=(c[v.kind]||0)+1;});
+        document.getElementById("cards").innerHTML='<div class="card">Guest visits<b>'+c.guest+'</b></div><div class="card">Team checks<b>'+c.check+'</b></div><div class="card">App previews<b>'+c.preview+'</b></div>';
+        document.getElementById("rows").innerHTML=d.visits.map(function(v){return "<tr><td>"+esc(v.when)+"</td><td>"+esc(v.guideName)+"</td><td>"+esc(v.place)+'</td><td><span class="tag '+esc(v.kind)+'">'+esc(v.kind)+"</span></td></tr>";}).join("");
+      })
+      .catch(function(e){msg.textContent=e.message;});
+  }
+  document.getElementById("go").onclick=load;document.getElementById("refresh").onclick=load;
+  document.getElementById("guide").onchange=load;
+  if(localStorage.getItem(K)) load();
+})();
+</script>
+</body>
+</html>
